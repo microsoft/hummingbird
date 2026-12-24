@@ -37,7 +37,10 @@ def convert_sklearn_min_max_scaler(operator, device, extra_config):
 
     scale = np.array([x for x in operator.raw_operator.scale_])
     offset = np.array([-1.0 / x * y for x, y in zip(operator.raw_operator.scale_, operator.raw_operator.min_)])
-    return Scaler(operator, offset, scale, device)
+    clip_range = None
+    if getattr(operator.raw_operator, "clip", False):
+        clip_range = [float(x) for x in operator.raw_operator.feature_range]
+    return Scaler(operator, offset, scale, device, clip_range)
 
 
 def convert_sklearn_standard_scaler(operator, device, extra_config):

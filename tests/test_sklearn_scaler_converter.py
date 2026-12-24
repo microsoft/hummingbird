@@ -88,6 +88,20 @@ class TestSklearnScalerConverter(unittest.TestCase):
         self.assertIsNotNone(torch_model)
         np.testing.assert_allclose(model.transform(data), torch_model.transform(data_tensor), rtol=1e-06, atol=1e-06)
 
+    def test_min_max_scaler_clip(self):
+        # Fit on a subset so that the rest of the data falls outside of feature_range
+        np.random.seed(0)
+        data = np.random.rand(100, 200) * 1000
+        data = np.array(data, dtype=np.float32)
+        data_tensor = torch.from_numpy(data)
+
+        model = MinMaxScaler(feature_range=(-1, 2), clip=True)
+        model.fit(data[:10])
+        torch_model = hummingbird.ml.convert(model, "torch")
+
+        self.assertIsNotNone(torch_model)
+        np.testing.assert_allclose(model.transform(data), torch_model.transform(data_tensor), rtol=1e-06, atol=1e-06)
+
     # Float 64 data tests
     def test_float64_robust_scaler_floats(self):
         # Generate a random 2D array with values in [0, 1000)

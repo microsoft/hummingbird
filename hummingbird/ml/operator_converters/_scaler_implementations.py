@@ -18,8 +18,9 @@ class Scaler(PhysicalOperator, torch.nn.Module):
     Class implementing Scaler operators in PyTorch. Supported normalizers are L1, L2 and Max.
     """
 
-    def __init__(self, logical_operator, offset, scale, device):
+    def __init__(self, logical_operator, offset, scale, device, clip_range=None):
         super(Scaler, self).__init__(logical_operator, transformer=True)
+        self.clip_range = clip_range
 
         if offset is None or len(offset.shape) == 0 or offset.shape == (0,):
             offset = numpy.array([0], dtype=numpy.float32)
@@ -41,5 +42,8 @@ class Scaler(PhysicalOperator, torch.nn.Module):
 
         if self.scale is not None:
             x = x * self.scale
+
+        if self.clip_range is not None:
+            x = torch.clamp(x, self.clip_range[0], self.clip_range[1])
 
         return x.float()
