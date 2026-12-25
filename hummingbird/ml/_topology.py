@@ -8,6 +8,7 @@
 Converters for topology IR are stored in this file.
 """
 import numpy as np
+import inspect
 import os
 from packaging.version import Version, parse
 import torch
@@ -261,7 +262,8 @@ def convert(topology, backend, test_input, device, extra_config={}):
             k: {0: "sym"} for k in topology.input_container.input_names + topology.input_container.output_names
         }
 
-        # Generate the ONNX models
+        # Generate the ONNX models (use legacy exporter on PyTorch >= 2.5 to avoid requiring onnxscript)
+        export_kwargs = {"dynamo": False} if "dynamo" in inspect.signature(torch.onnx.export).parameters else {}
         torch.onnx.export(
             executor,
             batch_trace_input,
@@ -272,6 +274,7 @@ def convert(topology, backend, test_input, device, extra_config={}):
             keep_initializers_as_inputs=False,
             opset_version=target_opset,
             do_constant_folding=True,
+            **export_kwargs,
         )
         hb_model = onnx.load(output_model_name)
         os.remove(output_model_name)
@@ -287,6 +290,7 @@ def convert(topology, backend, test_input, device, extra_config={}):
                 keep_initializers_as_inputs=False,
                 opset_version=target_opset,
                 do_constant_folding=True,
+                **export_kwargs,
             )
             remainder_model = onnx.load(output_model_name)
             os.remove(output_model_name)
