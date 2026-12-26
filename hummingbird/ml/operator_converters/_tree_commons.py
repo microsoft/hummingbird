@@ -77,6 +77,18 @@ class ApplyBasePredictionPostTransform(PostTransform):
         return x
 
 
+class ApplyLogisticBasePredictionPostTransform(PostTransform):
+    """
+    Sigmoid for single output (regression) models trained with a logistic objective.
+    """
+
+    def __init__(self, base_prediction):
+        self.base_prediction = ApplyBasePredictionPostTransform(base_prediction)
+
+    def __call__(self, x):
+        return torch.sigmoid(self.base_prediction(x))
+
+
 class ApplySigmoidPostTransform(PostTransform):
     def __init__(self):
         self.one = torch.tensor(1.0)

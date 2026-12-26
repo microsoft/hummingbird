@@ -18,6 +18,7 @@ from ._tree_commons import (
     ApplySoftmaxPostTransform,
     ApplyTweediePostTransform,
     ApplyBasePredictionPostTransform,
+    ApplyLogisticBasePredictionPostTransform,
     ApplySigmoidBasePredictionPostTransform,
     ApplySoftmaxBasePredictionPostTransform,
     ApplyTweedieBasePredictionPostTransform,
@@ -156,6 +157,8 @@ def convert_gbdt_common(
                 extra_config[constants.POST_TRANSFORM] = ApplySoftmaxBasePredictionPostTransform(base_prediction)
             else:
                 extra_config[constants.POST_TRANSFORM] = ApplySoftmaxPostTransform()
+        elif extra_config[constants.POST_TRANSFORM] == constants.REGRESSION_SIGMOID:
+            extra_config[constants.POST_TRANSFORM] = ApplyLogisticBasePredictionPostTransform(base_prediction)
         elif extra_config[constants.POST_TRANSFORM] == constants.TWEEDIE:
             if constants.BASE_PREDICTION in extra_config:
                 extra_config[constants.POST_TRANSFORM] = ApplyTweedieBasePredictionPostTransform(base_prediction)

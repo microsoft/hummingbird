@@ -1,6 +1,7 @@
 """
 Tests XGBoost converters.
 """
+
 import sys
 import unittest
 import warnings
@@ -248,6 +249,26 @@ class TestXGBoostConverter(unittest.TestCase):
 
         self.assertIsNotNone(torch_model)
         np.testing.assert_allclose(model.predict(X_test), torch_model.predict(X_test), rtol=1e-06, atol=1e-06)
+
+    # Logistic objectives apply a sigmoid, with base_score given as a probability.
+    @unittest.skipIf(not xgboost_installed(), reason="XGBoost test requires XGBoost installed")
+    def test_xgb_logistic_objectives_base_score(self):
+        warnings.filterwarnings("ignore")
+        np.random.seed(0)
+        X = np.random.rand(100, 20).astype(np.float32)
+        y = np.random.randint(2, size=100)
+        for base_score in [None, 0.5, 0.9]:
+            for tree_implementation in ["gemm", "tree_trav", "perf_tree_trav"]:
+                extra_config = {"tree_implementation": tree_implementation}
+                params = {"n_estimators": 5, "max_depth": 3, "base_score": base_score}
+                with self.subTest(base_score=base_score, tree_implementation=tree_implementation):
+                    model = xgb.XGBRegressor(objective="reg:logistic", **params).fit(X, y)
+                    torch_model = hummingbird.ml.convert(model, "torch", X, extra_config=extra_config)
+                    np.testing.assert_allclose(model.predict(X), torch_model.predict(X), rtol=1e-06, atol=1e-06)
+
+                    model = xgb.XGBClassifier(**params).fit(X, y)
+                    torch_model = hummingbird.ml.convert(model, "torch", X, extra_config=extra_config)
+                    np.testing.assert_allclose(model.predict_proba(X), torch_model.predict_proba(X), rtol=1e-06, atol=1e-06)
 
     # Torchscript backends.
     # Test TorchScript backend regression.
