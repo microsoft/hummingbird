@@ -239,6 +239,16 @@ class TestSklearnSVC(unittest.TestCase):
     # def test_svc_gamma(self):
     #     self._test_svc(3, gamma="auto", backend="tvm")
 
+    # The sigmoid kernel is tanh, not the logistic function
+    def test_svc_sigmoid_kernel_values(self):
+        np.random.seed(0)
+        X = (np.random.rand(200, 6) * 4 - 1).astype(np.float32)
+        for n_classes in [2, 3]:
+            y = np.random.randint(n_classes, size=200)
+            model = SVC(kernel="sigmoid", gamma="auto").fit(X, y)
+            torch_model = hummingbird.ml.convert(model, "torch")
+            np.testing.assert_allclose(model.predict(X), torch_model.predict(X))
+
 
 if __name__ == "__main__":
     unittest.main()
