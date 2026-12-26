@@ -125,6 +125,16 @@ class TestIsolationForestConverter(unittest.TestCase):
             np.testing.assert_allclose(model.score_samples(X), hb_model.score_samples(X), rtol=1e-06, atol=1e-06)
             np.testing.assert_array_equal(model.predict(X), hb_model.predict(X))
 
+    # Each tree only sees some of the columns when max_features < 1.0
+    def test_iforest_max_features(self):
+        np.random.seed(0)
+        X = np.random.rand(200, 6).astype(np.float32)
+        model = IsolationForest(n_estimators=10, max_features=0.5, random_state=0).fit(X)
+        for tree_implementation in ["gemm", "tree_trav", "perf_tree_trav"]:
+            torch_model = hummingbird.ml.convert(model, "torch", extra_config={"tree_implementation": tree_implementation})
+            np.testing.assert_allclose(model.decision_function(X), torch_model.decision_function(X), rtol=1e-4, atol=1e-4)
+            np.testing.assert_allclose(model.predict(X), torch_model.predict(X))
+
 
 if __name__ == "__main__":
     unittest.main()

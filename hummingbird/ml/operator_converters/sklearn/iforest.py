@@ -235,6 +235,10 @@ def convert_sklearn_isolation_forest(operator, device, extra_config):
         tree_infos, _get_parameters_for_sklearn_iforest, extra_config
     )
 
+    # With max_features < 1.0 each tree is fit on a subset of the columns, so map its indices back to the input.
+    for tree_param, columns in zip(tree_parameters, operator.raw_operator.estimators_features_):
+        tree_param.features = np.where(tree_param.features >= 0, columns[np.maximum(tree_param.features, 0)], tree_param.features)
+
     # Generate the tree implementation based on the selected strategy.
     if tree_type == TreeImpl.gemm:
         net_parameters = [
