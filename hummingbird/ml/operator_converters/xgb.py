@@ -8,6 +8,8 @@
 Converters for XGBoost models.
 """
 
+import json
+
 import numpy as np
 from onnxconverter_common.registration import register_converter
 
@@ -81,6 +83,18 @@ def _get_tree_parameters(tree_info, extra_config):
     return TreeParameters(lefts, rights, features, thresholds, values)
 
 
+_LOGISTIC_OBJECTIVES = ("binary:logistic", "reg:logistic")
+
+
+def _get_objective_and_base_score(model):
+    learner = json.loads(model.get_booster().save_config())["learner"]
+    return learner["objective"]["name"], float(learner["learner_model_param"]["base_score"])
+
+
+def _logit(probability):
+    return float(np.log(probability / (1.0 - probability)))
+
+
 def convert_sklearn_xgb_classifier(operator, device, extra_config):
     """
     Converter for `xgboost.XGBClassifier` (trained using the Sklearn API).
@@ -103,6 +117,11 @@ def convert_sklearn_xgb_classifier(operator, device, extra_config):
         )
     tree_infos = operator.raw_operator.get_booster().get_dump()
     n_classes = operator.raw_operator.n_classes_
+
+    # XGBoost adds the logit of base_score to the margin. Multiclass softmax is unaffected by a constant offset.
+    objective, base_score = _get_objective_and_base_score(operator.raw_operator)
+    if n_classes == 2 and objective in _LOGISTIC_OBJECTIVES and base_score != 0.5:
+        extra_config[constants.BASE_PREDICTION] = [_logit(base_score)]
 
     return convert_gbdt_classifier_common(
         operator, tree_infos, _get_tree_parameters, n_features, n_classes, decision_cond="<", extra_config=extra_config
@@ -135,15 +154,11 @@ def convert_sklearn_xgb_regressor(operator, device, extra_config):
         feature_names = operator.raw_operator.get_booster().feature_names
         if feature_names is not None:
             extra_config[constants.FEATURE_NAMES] = feature_names
-    base_prediction = eval(operator.raw_operator.get_booster().save_config().replace('false', "False").replace("true", "True"))["learner"]["learner_model_param"]["base_score"]
-    if base_prediction is None:
-        base_prediction = [0.5]
-    else:
-        base_prediction = float(base_prediction)
-    if type(base_prediction) is float:
-        base_prediction = [base_prediction]
-
-    extra_config[constants.BASE_PREDICTION] = base_prediction
+    objective, base_score = _get_objective_and_base_score(operator.raw_operator)
+    if objective in _LOGISTIC_OBJECTIVES:
+        extra_config[constants.POST_TRANSFORM] = constants.REGRESSION_SIGMOID
+        base_score = _logit(base_score)
+    extra_config[constants.BASE_PREDICTION] = [base_score]
 
     return convert_gbdt_common(
         operator, tree_infos, _get_tree_parameters, n_features, decision_cond="<", extra_config=extra_config

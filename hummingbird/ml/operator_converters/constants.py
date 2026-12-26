@@ -23,6 +23,9 @@ SIGMOID = "LOGISTIC"
 SOFTMAX = "SOFTMAX"
 """Softmax post transform."""
 
+REGRESSION_SIGMOID = "REGRESSION_SIGMOID"
+"""Sigmoid post transform for regression."""
+
 TWEEDIE = "TWEEDIE"
 """Tweedie post transform."""
 
