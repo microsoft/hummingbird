@@ -62,7 +62,7 @@ class SVC(PhysicalOperator, torch.nn.Module):
             x_norm = -self.gamma * (x ** 2).sum(1).view(-1, 1)
             k = torch.exp(x_norm + self.sv_norm + 2.0 * self.gamma * torch.mm(x, self.sv_t).double())
         elif self.kernel == "sigmoid":
-            k = torch.sigmoid(self.gamma * torch.mm(x, self.sv_t) + self.coef0)
+            k = torch.tanh(self.gamma * torch.mm(x, self.sv_t) + self.coef0)
         else:  # poly kernel
             k = torch.pow(self.gamma * torch.mm(x, self.sv_t) + self.coef0, self.degree)
 
