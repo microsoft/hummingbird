@@ -91,7 +91,7 @@ def convert_gbdt_common(
     # Apply learning rate directly on the values rather then at runtime.
     if constants.LEARNING_RATE in extra_config:
         for parameter in tree_parameters:
-            parameter.values = parameter.values * extra_config[constants.LEARNING_RATE]
+            parameter.values = np.asarray(parameter.values) * extra_config[constants.LEARNING_RATE]
 
     # Generate the model parameters based on the selected strategy.
     if tree_type == TreeImpl.gemm:

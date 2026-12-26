@@ -345,6 +345,26 @@ class TestLGBMConverter(unittest.TestCase):
         self.assertIsNotNone(torch_model)
         np.testing.assert_allclose(model.predict(X), torch_model.predict(X), rtol=1e-06, atol=1e-06)
 
+    # Random forests average the trees, also for a bare Booster
+    @unittest.skipIf(not lightgbm_installed(), reason="LightGBM test requires LightGBM installed")
+    def test_lgbm_random_forest_regressor(self):
+        warnings.filterwarnings("ignore")
+        np.random.seed(0)
+        X = np.random.rand(100, 20).astype(np.float32)
+        y = np.random.rand(100)
+        for tree_implementation in ["gemm", "tree_trav", "perf_tree_trav"]:
+            with self.subTest(tree_implementation=tree_implementation):
+                extra_config = {"tree_implementation": tree_implementation}
+                model = lgb.LGBMRegressor(
+                    boosting_type="rf", bagging_freq=1, bagging_fraction=0.7, n_estimators=5, max_depth=3
+                ).fit(X, y)
+                torch_model = hummingbird.ml.convert(model, "torch", extra_config=extra_config)
+                np.testing.assert_allclose(model.predict(X), torch_model.predict(X), rtol=1e-06, atol=1e-06)
+
+                booster = model.booster_
+                torch_model = hummingbird.ml.convert(booster, "torch", X, extra_config=extra_config)
+                np.testing.assert_allclose(booster.predict(X), torch_model.predict(X), rtol=1e-06, atol=1e-06)
+
     # Backend tests.
     # Test TorchScript backend regression.
     @unittest.skipIf(not lightgbm_installed(), reason="LightGBM test requires LightGBM installed")
