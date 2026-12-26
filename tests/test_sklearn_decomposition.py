@@ -168,6 +168,18 @@ class TestSklearnCrossDecomposition(unittest.TestCase):
     def test_pca_converter_two_no_scale(self):
         self._fit_model_pls_regressor(PLSR(n_components=3, scale=False))
 
+    # PLSRegression.predict on data whose columns have different scales
+    def test_pls_regression_scaled_features(self):
+        from sklearn.cross_decomposition import PLSRegression
+
+        np.random.seed(0)
+        X = (np.random.rand(100, 6) * np.arange(1, 7)).astype(np.float32)
+        y = X[:, 0] + 2 * X[:, 1] - X[:, 2]
+        for scale in [True, False]:
+            model = PLSRegression(n_components=2, scale=scale).fit(X, y)
+            torch_model = hummingbird.ml.convert(model, "torch")
+            np.testing.assert_allclose(model.predict(X).ravel(), torch_model.predict(X).ravel(), rtol=1e-5, atol=1e-5)
+
 
 if __name__ == "__main__":
     unittest.main()

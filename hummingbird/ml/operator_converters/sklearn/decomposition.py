@@ -10,7 +10,9 @@ Converters for scikit-learn matrix and cross decomposition transformers: PCA, Ke
 """
 
 import numpy as np
+import sklearn
 from onnxconverter_common.registration import register_converter
+from packaging import version
 
 from .._decomposition_implementations import KernelPCA, Decomposition, CrossDecomposition
 
@@ -142,6 +144,9 @@ def convert_sklearn_pls_regression(operator, device, extra_config):
         coefficients = operator.raw_operator.coef_.T
     x_mean = operator.raw_operator._x_mean
     x_std = operator.raw_operator._x_std
+    # Since scikit-learn 1.5 coef_ already includes the division by the standard deviation.
+    if version.parse(sklearn.__version__) >= version.parse("1.5"):
+        x_std = np.ones_like(x_std)
     y_mean = operator.raw_operator._y_mean
     return CrossDecomposition(operator, x_mean, x_std, y_mean, coefficients.astype("float32"), device)
 
