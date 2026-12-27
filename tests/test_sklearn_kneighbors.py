@@ -50,6 +50,32 @@ class TestSklearnKNeighbors(unittest.TestCase):
             self.assertTrue(torch_model is not None)
             np.testing.assert_allclose(model.predict_proba(X), torch_model.predict_proba(X), rtol=1e-6, atol=1e-5)
 
+    def _check_minkowski_order(self, model):
+        # At the origin (3, 3) is closer under p=3 and infinity, but (4, 0) is closer under p=2.
+        X = np.array([[3, 3], [4, 0]], dtype=np.float32)
+        query = np.zeros((1, 2), dtype=np.float32)
+        model.fit(X, np.array([0, 1]))
+        extra_config = {hummingbird.ml.operator_converters.constants.BATCH_SIZE: len(query)}
+        torch_model = hummingbird.ml.convert(model, "torch", extra_config=extra_config)
+        np.testing.assert_array_equal(model.predict(query), torch_model.predict(query))
+        if isinstance(model, KNeighborsClassifier):
+            np.testing.assert_array_equal(model.predict_proba(query), torch_model.predict_proba(query))
+
+    def test_kneighbors_classifier_minkowski_inf(self):
+        self._check_minkowski_order(KNeighborsClassifier(n_neighbors=1, p=np.inf))
+
+    def test_kneighbors_regressor_minkowski_inf(self):
+        self._check_minkowski_order(KNeighborsRegressor(n_neighbors=1, p=np.inf))
+
+    def test_kneighbors_minkowski_constructor_p(self):
+        self._check_minkowski_order(KNeighborsRegressor(n_neighbors=1, p=3, metric_params={}))
+
+    def test_kneighbors_minkowski_metric_params_override(self):
+        self._check_minkowski_order(KNeighborsRegressor(n_neighbors=1, p=np.inf, metric_params={"p": 2}))
+
+    def test_kneighbors_named_chebyshev(self):
+        self._check_minkowski_order(KNeighborsClassifier(n_neighbors=1, metric="chebyshev"))
+
     # KNeighborsClassifier
     def test_kneighbors_classifer(self):
         self._test_kneighbors_classifier()

@@ -78,8 +78,8 @@ def _convert_kneighbors_model(operator, device, extra_config, is_classifier):
     if metric in ["minkowski", "euclidean", "manhattan", "chebyshev"]:
         metric_type = MetricType.minkowski
         p = 2
-        if metric == "minkowski" and params is not None and "p" in params:
-            p = params["p"]
+        if metric == "minkowski":
+            p = (params or {}).get("p", operator.raw_operator.p)
         elif metric == "manhattan":
             p = 1
         elif metric == "chebyshev":
