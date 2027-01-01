@@ -45,6 +45,7 @@ from .sklearn import mlp as sklearn_mlp  # noqa: E402
 from .sklearn import nb as sklearn_nb  # noqa: E402
 from .sklearn import normalizer as sklearn_normalizer  # noqa: E402
 from .sklearn import one_hot_encoder as sklearn_ohe  # noqa: E402
+from .sklearn import ordinal_encoder as sklearn_ordinal_encoder  # noqa: E402
 from .sklearn import pipeline  # noqa: E402
 from .sklearn import poly_features  # noqa: E402
 from .sklearn import scaler as sklearn_scaler  # noqa: E402
